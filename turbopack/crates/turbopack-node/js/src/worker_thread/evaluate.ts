@@ -1,4 +1,4 @@
-import { threadId as workerId, workerData } from 'worker_threads'
+import { workerData } from 'worker_threads'
 import { structuredError } from '../error'
 import type { Channel } from '../types'
 import { Binding, TaskChannel, TEXT_ENCODER, TEXT_DECODER } from './taskChannel'
@@ -14,8 +14,11 @@ const binding: Binding = require(
   /* turbopackIgnore: true */ workerData.bindingPath
 )
 
+// Identifies this worker for its whole lifetime.
+const creationId: number = workerData.creationId
+
 // Hands this worker to the request that created it.
-binding.workerCreated(workerData.creationId, workerId)
+binding.workerCreated(creationId)
 
 export const run = async (
   moduleFactory: () => Promise<{
@@ -69,7 +72,7 @@ export const run = async (
 
   while (true) {
     const { taskId, data: msg_data } =
-      await binding.recvTaskMessageInWorker(workerId)
+      await binding.recvTaskMessageInWorker(creationId)
 
     const msg_str = TEXT_DECODER.decode(msg_data)
     const msg = JSON.parse(msg_str) as
